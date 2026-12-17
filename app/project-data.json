@@ -1,0 +1,32 @@
+{
+  "projects": [
+    {
+      "name": "Customer Portal Refresh",
+      "owner": "Mona Patel",
+      "status": "Active",
+      "recentActivity": "Completed the account settings prototype and shared it for review.",
+      "priority": "High"
+    },
+    {
+      "name": "Analytics Pipeline",
+      "owner": "Jordan Lee",
+      "status": "At risk",
+      "recentActivity": "Load testing found a bottleneck in the daily aggregation job.",
+      "priority": "High"
+    },
+    {
+      "name": "Mobile Onboarding",
+      "owner": "Avery Chen",
+      "status": "Active",
+      "recentActivity": "Usability feedback is being incorporated into the welcome flow.",
+      "priority": "Medium"
+    },
+    {
+      "name": "Design System",
+      "owner": "Sam Rivera",
+      "status": "Blocked",
+      "recentActivity": "Token migration is waiting on approval of the updated color palette.",
+      "priority": "Low"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fa">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="dashboard">
+      <header class="page-header">
+        <div class="heading-copy">
+          <p class="eyebrow">Team overview</p>
+          <h1>Project Pulse</h1>
+          <p class="page-summary">A clear view of what’s moving, who’s leading, and where attention is needed.</p>
+        </div>
+        <p class="project-count" id="project-count" aria-live="polite"></p>
+      </header>
+
+      <main>
+        <section class="projects-section" aria-labelledby="projects-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Portfolio</p>
+              <h2 id="projects-heading">Projects</h2>
+            </div>
+          </div>
+          <p class="load-message" id="load-message" role="status" aria-live="polite">Loading projects…</p>
+          <div class="project-grid" id="project-grid" aria-busy="true"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const projectGrid = document.querySelector("#project-grid");
+      const loadMessage = document.querySelector("#load-message");
+      const projectCount = document.querySelector("#project-count");
+      const requiredFields = ["name", "owner", "status", "recentActivity", "priority"];
+
+      function showError(message) {
+        projectGrid.replaceChildren();
+        projectGrid.setAttribute("aria-busy", "false");
+        projectCount.textContent = "";
+        loadMessage.classList.add("load-message--error");
+        loadMessage.textContent = message;
+      }
+
+      function createField(label, value, className) {
+        const wrapper = document.createElement("div");
+        wrapper.className = className;
+
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+
+        wrapper.append(term, description);
+        return wrapper;
+      }
+
+      function badgeClass(type, value) {
+        const knownValues = {
+          status: {
+            "active": "active",
+            "at risk": "at-risk",
+            "blocked": "blocked",
+            "completed": "completed"
+          },
+          priority: {
+            "high": "high",
+            "medium": "medium",
+            "low": "low"
+          }
+        };
+        const variant = knownValues[type][value.trim().toLowerCase()];
+        return `badge badge--${type}${variant ? ` badge--${type}-${variant}` : ""}`;
+      }
+
+      function createProjectCard(project) {
+        const article = document.createElement("article");
+        article.className = "project-card";
+
+        const header = document.createElement("div");
+        header.className = "card-heading";
+        const title = document.createElement("h3");
+        title.className = "project-name";
+        title.textContent = project.name;
+        const owner = document.createElement("p");
+        owner.className = "project-owner";
+        owner.textContent = `Owner · ${project.owner}`;
+        header.append(title, owner);
+
+        const details = document.createElement("dl");
+        details.className = "project-details";
+
+        const status = createField("Status", project.status, "detail-item");
+        status.querySelector("dd").className = badgeClass("status", project.status);
+        const priority = createField("Priority", project.priority, "detail-item");
+        priority.querySelector("dd").className = badgeClass("priority", project.priority);
+        details.append(status, priority);
+
+        const activity = document.createElement("div");
+        activity.className = "activity";
+        const activityLabel = document.createElement("h4");
+        activityLabel.textContent = "Recent activity";
+        const activityText = document.createElement("p");
+        activityText.textContent = project.recentActivity;
+        activity.append(activityLabel, activityText);
+
+        article.append(header, details, activity);
+        return article;
+      }
+
+      async function loadProjects() {
+        try {
+          const response = await fetch("project-data.json");
+          if (!response.ok) {
+            throw new Error(`Project data request failed (${response.status}).`);
+          }
+
+          const data = await response.json();
+          if (!data || !Array.isArray(data.projects)) {
+            throw new Error("Project data must contain a projects array.");
+          }
+
+          if (data.projects.some((project) =>
+            !project || requiredFields.some((field) =>
+              typeof project[field] !== "string" || !project[field].trim()
+            )
+          )) {
+            throw new Error("One or more projects are missing required details.");
+          }
+
+          projectGrid.replaceChildren(...data.projects.map(createProjectCard));
+          projectGrid.setAttribute("aria-busy", "false");
+          projectCount.textContent = `${data.projects.length} ${data.projects.length === 1 ? "project" : "projects"}`;
+          loadMessage.textContent = data.projects.length
+            ? ""
+            : "No projects to show yet. Add projects to project-data.json to get started.";
+          loadMessage.classList.toggle("load-message--empty", data.projects.length === 0);
+        } catch (error) {
+          showError(`We couldn’t load the projects. ${error.message} Please serve this page over HTTP and try again.`);
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
